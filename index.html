@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teachers Are Not Equal | TFC-KD</title>
+<meta name="description" content="Watch a six-layer robot policy and its 18-layer teacher complete the same LIBERO tasks. Explore task-flow conditional knowledge distillation.">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="brand"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M2 10 18 2 34 10 18 18Z" fill="#d6f3eb"/><path d="M2 16 18 24 34 16M2 22 18 30 34 22"/></svg>TFC-KD</div>
+<h1>Teachers Are <em>Not Equal</em></h1>
+<p>Task-Flow Conditional Cross-Layer Knowledge Distillation<br class="wide"> for Efficient Flow-Based VLA Models</p>
+<nav><a href="#demo"><svg viewBox="0 0 20 20"><path d="M5 3L17 10 5 17Z"/></svg>Videos</a><a href="#method"><svg viewBox="0 0 20 20"><path d="M2 6L10 2 18 6 10 10Z M2 10L10 14 18 10V12L10 16 2 12Z"/></svg>Method</a><a href="#results"><svg viewBox="0 0 20 20"><path d="M2 10H6V18H2ZM8 3H12V18H8ZM14 7H18V18H14Z"/></svg>Results</a></nav></header>
+<main><section id="demo">
+<div class="top"><h2>LIBERO in real time</h2><div class="switch" role="group" aria-label="Choose a rollout"><button>Task 1</button><button>Task 2</button></div></div>
+<p id="instruction" aria-live="polite"></p>
+<video muted playsinline controls loop preload="metadata" poster="task0.jpg" src="task0.mp4" aria-label="Side-by-side robot simulation comparing the dense teacher on the left with the compressed student on the right"></video>
+<div class="timing"><span>Episode duration</span><b id="teacher"></b><b id="student"></b></div>
+<details><summary>How we timed the rollouts</summary><p id="note"></p><a id="download" download>Download this comparison (MP4)</a></details>
+</section>
+<section class="text"><h2>Abstract</h2><p>Flow-based vision–language–action models repeatedly run a Transformer to refine a robot’s actions. Removing layers speeds up each pass, but the smaller policy can lose precision. Which teacher layer should guide the student as the action takes shape?</p>
+<p>We introduce <b>TFC-KD</b>, a distillation method that adapts supervision to the task instruction and flow stage. During training, each student layer learns from a weighted combination of nearby teacher attention maps. At deployment, the router is removed. On LIBERO, the six-layer student achieves <b>95.52% success</b>, within 0.76 percentage points of the teacher, with <b>2.30× faster inference</b> on one A800 GPU.</p></section>
+<section id="method"><h2>How TFC-KD works</h2>
+<figure><div class="flow"><div><small>Teacher layers</small><div class="nodes"><i>j − 1</i><i>j</i><i>j + 1</i></div></div><span>→</span><div><small>Instruction + flow stage</small><div class="router">Conditional router</div></div><span>→</span><div><small>Student layer</small><div class="target">Attention target</div></div></div><figcaption>One student layer during training. Three candidates are shown for clarity. The default window contains up to five teacher layers.</figcaption></figure>
+<div class="text"><p><b>Local supervision.</b> Each student layer starts from a matching teacher layer. Its neighbors provide alternative attention targets as the student changes during training.</p><p><b>Task and flow conditioning.</b> The router weights these targets using the instruction and one of three stages of action generation. An ordering penalty encourages deeper student layers to learn from progressively deeper teacher layers.</p></div></section>
+<section id="results"><h2>Performance on LIBERO</h2>
+<div class="metrics"><div><strong>2.30×</strong>Inference speedup</div><div><strong>44.37%</strong>Fewer parameters</div><div><strong>58.07%</strong>Fewer FLOPs</div></div>
+<table><thead><tr><th>π₀.₅ policy</th><th>LIBERO</th><th>LIBERO-Plus</th><th>Latency</th></tr></thead><tbody>
+<tr><td>Dense teacher</td><td>96.28%</td><td>75.21%</td><td>206.41 ms</td></tr>
+<tr><td>Shallow-π L8</td><td>95.15%</td><td>75.85%</td><td>109.99 ms</td></tr>
+<tr class="ours"><td>TFC-KD L8</td><td>96.73%</td><td>77.72%</td><td>108.32 ms</td></tr>
+<tr><td>Shallow-π L6</td><td>94.18%</td><td>73.18%</td><td>89.90 ms</td></tr>
+<tr class="ours"><td>TFC-KD L6</td><td>95.52%</td><td>75.46%</td><td>89.75 ms</td></tr></tbody></table>
+<figcaption>Reductions compare TFC-KD L6 with the dense teacher. Latency is measured per policy call on one A800 with batch size 1 and ten denoising steps. The videos also include simulation and communication time. The L8 LIBERO result uses training seed 42. Across three training seeds it averages 96.72 ± 0.12%.</figcaption></section>
+</main><footer>TFC-KD &nbsp; · &nbsp; Teachers Are Not Equal <a href="#">Back to top</a></footer>
+<script src="clips.js"></script><script>
+const video=document.querySelector('video'),buttons=document.querySelectorAll('button');
+function choose(i,play){
+ const clip=clips[i], times=[['5.56','3.76'],['6.72','5.29']][i];
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ document.querySelector('#instruction').textContent=clip.prompt+'.';
+ document.querySelector('#teacher').textContent='Teacher · '+times[0]+' s';
+ document.querySelector('#student').textContent='TFC-KD · '+times[1]+' s';
+ document.querySelector('#note').textContent=clip.note;
+ document.querySelector('#download').href=clip.file;
+ video.poster=clip.poster;video.src=clip.file;
+ if(play)video.play().catch(()=>{});
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i,true));
+choose(0,!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script></body></html>
